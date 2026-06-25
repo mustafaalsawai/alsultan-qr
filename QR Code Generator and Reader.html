@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>شمول تم — مولّد رموز QR</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+  :root{
+    --teal:#008080; --teal-dark:#006A6A; --teal-deep:#005757; --teal-ink:#0C2B2B;
+    --gold:#C5A92A; --gold-bright:#D8BC3E;
+    --card:#FFFFFF; --ink:#13302F; --ink-2:#5C6F6E;
+    --line:#E2E8E7; --line-2:#CBD6D5; --danger:#C2453E; --soft:#F1F6F5;
+    --radius:16px; --radius-sm:11px;
+    --font:'Tajawal', system-ui, sans-serif; --mono:'IBM Plex Mono', monospace;
+    --shadow:0 1px 2px rgba(0,42,42,.10), 0 12px 30px rgba(0,42,42,.14);
+  }
+  *{box-sizing:border-box;} html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--font);
+    background:linear-gradient(180deg,#018B8B 0%, var(--teal) 38%, var(--teal-deep) 100%);
+    background-attachment:fixed; color:#fff; line-height:1.6;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  .mono{font-family:var(--mono); font-feature-settings:"tnum"; letter-spacing:.02em;}
+  .wrap{max-width:1060px; margin:0 auto; padding:26px 20px 72px;}
+
+  .topbar{ display:flex; align-items:center; gap:14px; padding:4px 2px 24px; }
+  .brandmark{ width:48px; height:48px; border-radius:13px; flex:none; background:#fff; display:grid; place-items:center; box-shadow:var(--shadow); }
+  .brandmark svg{ width:30px; height:30px; display:block; }
+  .brandtext h1{ font-size:19px; margin:0; font-weight:800; letter-spacing:-.01em; color:#fff; }
+  .brandtext p{ font-size:13px; margin:0; color:rgba(255,255,255,.78); font-weight:500; }
+
+  .panel{ background:var(--card); color:var(--ink); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); }
+  .panel h2{ font-size:16px; margin:0 0 4px; font-weight:800; color:var(--teal-ink); }
+  .panel .hint{ font-size:13.5px; color:var(--ink-2); margin:0 0 18px; }
+
+  .segmented{ display:inline-flex; border:1px solid var(--line-2); border-radius:11px; overflow:hidden; margin-bottom:20px; }
+  .seg{ appearance:none; border:0; cursor:pointer; font-family:inherit; font-size:14px; font-weight:700; color:var(--ink-2); background:#fff; padding:9px 20px; }
+  .seg + .seg{ border-inline-start:1px solid var(--line-2); }
+  .seg.active{ background:var(--teal); color:#fff; }
+
+  .field-row{ display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .field{ flex:1; min-width:150px; }
+  .field label{ display:block; font-size:13px; font-weight:700; margin-bottom:7px; color:var(--ink-2); }
+  input[type=text], input[type=number]{ width:100%; font-family:var(--mono); font-size:17px; color:var(--ink); padding:13px 14px; border:1px solid var(--line-2); border-radius:var(--radius-sm); background:var(--soft); transition:border-color .15s, box-shadow .15s; direction:ltr; text-align:left; }
+  input:focus{ outline:0; border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,128,128,.14); }
+
+  .btn{ appearance:none; border:0; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:700; border-radius:var(--radius-sm); padding:13px 24px; transition:transform .08s, background .15s; }
+  .btn:active{ transform:translateY(1px); }
+  .btn:focus-visible{ outline:2px solid var(--teal-ink); outline-offset:2px; }
+  .btn:disabled{ opacity:.6; cursor:default; }
+  .btn-primary{ background:var(--gold); color:var(--teal-ink); }
+  .btn-primary:hover:not(:disabled){ background:var(--gold-bright); }
+  .btn-teal{ background:var(--teal); color:#fff; }
+  .btn-teal:hover:not(:disabled){ background:var(--teal-dark); }
+  .btn-ghost{ background:var(--soft); color:var(--ink); border:1px solid var(--line-2); }
+  .btn-ghost:hover{ background:#E7EEED; }
+
+  .msg{ font-size:13px; margin-top:13px; min-height:18px; font-weight:500; }
+  .msg.err{ color:var(--danger); } .msg.ok{ color:var(--teal-dark); }
+
+  .sheet-head{ display:flex; justify-content:space-between; align-items:center; margin:26px 2px 16px; gap:12px; flex-wrap:wrap; }
+  .sheet-head .count{ font-size:13.5px; color:rgba(255,255,255,.85); font-weight:500; }
+  .sheet-head .count b{ color:#fff; font-weight:800; }
+  .sheet-actions{ display:flex; gap:10px; }
+
+  .sheet{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:16px; }
+  .voucher{ background:#fff; border-radius:12px; padding:16px 14px 12px; display:flex; flex-direction:column; align-items:center; gap:10px; box-shadow:0 6px 18px rgba(0,42,42,.16); position:relative; }
+  .voucher .qr{ width:148px; height:148px; display:grid; place-items:center; }
+  .voucher .qr img, .voucher .qr canvas{ width:148px !important; height:148px !important; }
+  .voucher .num{ font-size:30px; font-weight:900; color:#000; line-height:1; word-break:break-all; }
+  .voucher .dl{ position:absolute; top:8px; inset-inline-start:8px; width:30px; height:30px; border-radius:8px; border:1px solid var(--line-2); background:#fff; display:grid; place-items:center; cursor:pointer; color:var(--ink-2); opacity:0; transition:opacity .15s; }
+  .voucher:hover .dl{ opacity:1; } .voucher .dl:hover{ color:var(--teal); border-color:var(--teal); }
+  .voucher .dl svg{ width:16px; height:16px; }
+
+  .empty{ border:1px dashed rgba(255,255,255,.45); border-radius:14px; padding:46px 20px; text-align:center; color:rgba(255,255,255,.85); font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brandmark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M3 8 L13 26 L29 4" stroke="#C5A92A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="6" y="2" width="16" height="22" rx="3" stroke="#008080" stroke-width="2.6"/>
+      </svg>
+    </div>
+    <div class="brandtext">
+      <h1>شمول تم — مولّد رموز QR</h1>
+      <p>بنك الشمول للتمويل الأصغر الإسلامي</p>
+    </div>
+  </div>
+
+  <div class="panel" id="genControls">
+    <h2>إصدار الرموز</h2>
+    <p class="hint">أدخل رقمًا واحدًا أو نطاقًا متتابعًا. لكل رقم يُنشأ رمز QR والرقم تحته على خلفية بيضاء، ثم نزّل الكل دفعة واحدة بدقة عالية وضعها في القالب.</p>
+
+    <div class="segmented" role="group" aria-label="نوع الإصدار">
+      <button class="seg active" id="segSingle" onclick="setMode('single')">رقم واحد</button>
+      <button class="seg" id="segRange" onclick="setMode('range')">نطاق (من – إلى)</button>
+    </div>
+
+    <div id="singleBox">
+      <div class="field-row">
+        <div class="field">
+          <label for="singleVal">الرقم</label>
+          <input type="text" id="singleVal" placeholder="مثال: 9999" inputmode="numeric" autocomplete="off" />
+        </div>
+        <button class="btn btn-primary" onclick="generate()">إنشاء الرمز</button>
+      </div>
+    </div>
+
+    <div id="rangeBox" style="display:none">
+      <div class="field-row">
+        <div class="field">
+          <label for="rangeFrom">من</label>
+          <input type="number" id="rangeFrom" placeholder="1" inputmode="numeric" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="rangeTo">إلى</label>
+          <input type="number" id="rangeTo" placeholder="50" inputmode="numeric" autocomplete="off" />
+        </div>
+        <button class="btn btn-primary" onclick="generate()">إنشاء الرموز</button>
+      </div>
+      <p class="hint" style="margin:11px 0 0">الحد الأقصى للنطاق الواحد ١٠٠٠ رقم.</p>
+    </div>
+
+    <div class="msg" id="genMsg"></div>
+  </div>
+
+  <div class="sheet-head" id="sheetHead" style="display:none">
+    <div class="count">عدد الرموز: <b id="qrCount">0</b></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="clearSheet()">مسح</button>
+      <button class="btn btn-primary" id="dlAllBtn" onclick="downloadAll()">تحميل الكل (دقة عالية)</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet"></div>
+  <div class="empty" id="genEmpty">لا توجد رموز بعد. أدخل رقمًا أو نطاقًا ثم أنشئ الرموز.</div>
+
+</div>
+
+<script>
+  let mode = 'single';
+  let currentValues = [];
+  const MAX_RANGE = 1000;
+  const HIRES = 1000;            // أبعاد رمز الـQR في ملف التحميل (بكسل) — دقة طباعة عالية
+
+  function setMode(m){
+    mode = m;
+    document.getElementById('segSingle').classList.toggle('active', m==='single');
+    document.getElementById('segRange').classList.toggle('active', m==='range');
+    document.getElementById('singleBox').style.display = m==='single' ? 'block' : 'none';
+    document.getElementById('rangeBox').style.display  = m==='range'  ? 'block' : 'none';
+    setMsg('', '');
+  }
+  function setMsg(text, kind){ const el=document.getElementById('genMsg'); el.textContent=text; el.className='msg'+(kind?' '+kind:''); }
+
+  function generate(){
+    let values = [];
+    if(mode === 'single'){
+      const v = document.getElementById('singleVal').value.trim();
+      if(!v){ setMsg('أدخل رقمًا أولًا.', 'err'); return; }
+      values = [v];
+    } else {
+      const fromRaw = document.getElementById('rangeFrom').value.trim();
+      const toRaw   = document.getElementById('rangeTo').value.trim();
+      if(fromRaw === '' || toRaw === ''){ setMsg('أدخل بداية ونهاية النطاق.', 'err'); return; }
+      const from = parseInt(fromRaw, 10), to = parseInt(toRaw, 10);
+      if(Number.isNaN(from) || Number.isNaN(to)){ setMsg('أدخل أرقامًا صحيحة.', 'err'); return; }
+      if(to < from){ setMsg('قيمة «إلى» يجب أن تكون أكبر من أو تساوي «من».', 'err'); return; }
+      const count = to - from + 1;
+      if(count > MAX_RANGE){ setMsg('النطاق كبير جدًا (' + count + '). الحد الأقصى ' + MAX_RANGE + ' رقم.', 'err'); return; }
+      for(let i = from; i <= to; i++) values.push(String(i));   // بدون أصفار بادئة
+    }
+    currentValues = values;
+    renderSheet(values);
+    setMsg('تم إنشاء ' + values.length + ' رمز.', 'ok');
+  }
+
+  function renderSheet(values){
+    const sheet = document.getElementById('sheet');
+    sheet.innerHTML = '';
+    values.forEach(val => {
+      const card = document.createElement('div');
+      card.className = 'voucher';
+
+      const dl = document.createElement('button');
+      dl.className = 'dl'; dl.title = 'تحميل هذا الرمز';
+      dl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>';
+      dl.onclick = () => downloadOne(val);
+
+      const qrHolder = document.createElement('div');
+      qrHolder.className = 'qr';
+      const num = document.createElement('div');
+      num.className = 'num'; num.setAttribute('dir','ltr'); num.textContent = val;
+
+      card.appendChild(dl); card.appendChild(qrHolder); card.appendChild(num);
+      sheet.appendChild(card);
+
+      new QRCode(qrHolder, { text: val, width: 148, height: 148, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    });
+    document.getElementById('genEmpty').style.display = values.length ? 'none' : 'block';
+    document.getElementById('sheetHead').style.display = values.length ? 'flex' : 'none';
+    document.getElementById('qrCount').textContent = values.length;
+  }
+
+  function clearSheet(){
+    currentValues = [];
+    document.getElementById('sheet').innerHTML = '';
+    document.getElementById('genEmpty').style.display = 'block';
+    document.getElementById('sheetHead').style.display = 'none';
+    setMsg('', '');
+  }
+
+  ['singleVal','rangeFrom','rangeTo'].forEach(id=>{
+    document.getElementById(id).addEventListener('keydown', e=>{ if(e.key === 'Enter') generate(); });
+  });
+
+  /* ---------- High-resolution PNG composition ---------- */
+  let fontsReady = false;
+  async function ensureFonts(){
+    if(fontsReady) return;
+    try{ await document.fonts.load('900 200px Tajawal'); await document.fonts.ready; }catch(e){}
+    fontsReady = true;
+  }
+
+  // ينشئ صورة PNG (Data URL): QR أسود فوق + الرقم بخط عريض تحته، خلفية بيضاء
+  function makePngDataUrl(value, px){
+    const tmp = document.createElement('div');
+    new QRCode(tmp, { text:value, width:px, height:px, colorDark:'#000000', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
+    const qrCanvas = tmp.querySelector('canvas');
+
+    const pad  = Math.round(px*0.10);
+    const gap  = Math.round(px*0.05);
+    const numH = Math.round(px*0.28);
+    const W = px + pad*2;
+    const H = pad + px + gap + numH + Math.round(px*0.06);
+
+    const c = document.createElement('canvas'); c.width=W; c.height=H;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+
+    if(qrCanvas){ ctx.drawImage(qrCanvas, pad, pad, px, px); }
+
+    ctx.fillStyle='#000000'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    let fs = Math.round(px*0.24);
+    const maxW = W - pad*1.2;
+    ctx.font = `900 ${fs}px Tajawal, Arial, sans-serif`;
+    while(ctx.measureText(value).width > maxW && fs > 12){ fs -= 4; ctx.font = `900 ${fs}px Tajawal, Arial, sans-serif`; }
+    ctx.fillText(value, W/2, pad + px + gap + numH/2);
+
+    return c.toDataURL('image/png');
+  }
+
+  function triggerDownload(href, filename){
+    const a = document.createElement('a');
+    a.href = href; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  async function downloadOne(value){
+    await ensureFonts();
+    const url = makePngDataUrl(value, HIRES);
+    triggerDownload(url, value + '.png');
+  }
+
+  async function downloadAll(){
+    if(!currentValues.length) return;
+    await ensureFonts();
+    const btn = document.getElementById('dlAllBtn');
+    btn.disabled = true;
+    const orig = btn.textContent;
+
+    try{
+      const zip = new JSZip();
+      for(let i=0; i<currentValues.length; i++){
+        const val = currentValues[i];
+        const dataUrl = makePngDataUrl(val, HIRES);
+        const base64 = dataUrl.split(',')[1];
+        zip.file(val + '.png', base64, { base64:true });
+        btn.textContent = 'تجهيز… ' + (i+1) + '/' + currentValues.length;
+        if(i % 10 === 0) await new Promise(r=>setTimeout(r, 0)); // إبقاء الواجهة مستجيبة
+      }
+      btn.textContent = 'ضغط الملف…';
+      const blob = await zip.generateAsync({ type:'blob' });
+      const url = URL.createObjectURL(blob);
+      const name = currentValues.length === 1 ? (currentValues[0] + '.zip') : ('shumul-qr-' + currentValues[0] + '-' + currentValues[currentValues.length-1] + '.zip');
+      triggerDownload(url, name);
+      setTimeout(()=>URL.revokeObjectURL(url), 4000);
+      setMsg('تم تحميل ' + currentValues.length + ' رمز في ملف مضغوط.', 'ok');
+    }catch(e){
+      setMsg('تعذّر إنشاء ملف التحميل: ' + e.message, 'err');
+    }finally{
+      btn.disabled = false; btn.textContent = orig;
+    }
+  }
+</script>
+</body>
+</html>
